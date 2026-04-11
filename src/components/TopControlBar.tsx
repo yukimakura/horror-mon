@@ -13,11 +13,16 @@ const glassStyle: React.CSSProperties = {
   alignItems: "center",
   gap: 10,
   padding: "10px 20px",
-  background: "rgba(12, 16, 28, 0.75)",
+  background: "rgba(15, 20, 35, 0.85)",
   backdropFilter: "blur(16px)",
   WebkitBackdropFilter: "blur(16px)",
-  borderBottom: "1px solid rgba(255,255,255,0.06)",
+  borderBottom: "1px solid rgba(255,255,255,0.1)",
   flexWrap: "wrap",
+};
+
+const btnStyle: React.CSSProperties = {
+  color: "rgba(255,255,255,0.85)",
+  borderColor: "rgba(255,255,255,0.25)",
 };
 
 interface TopControlBarProps {
@@ -69,12 +74,12 @@ const TopControlBar: React.FC<TopControlBarProps> = ({
       icon={scrollLocked ? <LockOutlined /> : <UnlockOutlined />}
       onClick={onToggleScrollLock}
       type={scrollLocked ? "primary" : "default"}
-      ghost={!scrollLocked}
+      style={scrollLocked ? undefined : btnStyle}
     >
       {scrollLocked ? "ロック中" : "スクロールロック"}
     </Button>
 
-    <Button size="small" icon={<EyeOutlined />} onClick={onOpenDrawer} ghost>
+    <Button size="small" icon={<EyeOutlined />} onClick={onOpenDrawer} style={btnStyle}>
       表示設定
     </Button>
 
@@ -82,7 +87,7 @@ const TopControlBar: React.FC<TopControlBarProps> = ({
       size="small"
       icon={<QuestionCircleOutlined />}
       onClick={onOpenHelp}
-      ghost
+      style={btnStyle}
     />
   </div>
 );
