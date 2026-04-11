@@ -29,7 +29,7 @@ const IndexPage: React.FC = () => {
       ? Math.max(...renderers.map((r) => r.frameCount))
       : 0;
 
-  const { currentFrame, isPlaying, togglePlay, seek } = useAnimationLoop(
+  const { currentFrame, isPlaying, actualFps, togglePlay, seek } = useAnimationLoop(
     fps,
     frameCount
   );
@@ -135,6 +135,26 @@ const IndexPage: React.FC = () => {
           currentFrame={currentFrame}
           scrollLocked={scrollLocked}
         />
+
+        {/* FPS overlay */}
+        {isPlaying && actualFps > 0 && (
+          <div
+            style={{
+              position: "absolute",
+              top: 56,
+              right: 12,
+              zIndex: 11,
+              padding: "4px 10px",
+              background: "rgba(0, 0, 0, 0.5)",
+              borderRadius: 6,
+              fontSize: 13,
+              fontFamily: "monospace",
+              color: "rgba(255,255,255,0.7)",
+            }}
+          >
+            {actualFps} FPS
+          </div>
+        )}
 
         {/* Top overlay */}
         <div style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 10 }}>
