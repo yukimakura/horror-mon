@@ -74,6 +74,29 @@ const IndexPage: React.FC = () => {
     });
   }, []);
 
+  const handleToggleCentering = useCallback((id: string) => {
+    setRenderers((prev) => {
+      const target = prev.find((r) => r.id === id);
+      if (target) target.setCenteringEnabled(!target.centeringEnabled);
+      return [...prev];
+    });
+  }, []);
+
+  const handleSetMagnification = useCallback(
+    (id: string, axis: "x" | "y" | "z", value: number) => {
+      setRenderers((prev) => {
+        const target = prev.find((r) => r.id === id);
+        if (target) {
+          const mag = target.getMagnification();
+          mag[axis] = value;
+          target.setMagnification(mag);
+        }
+        return [...prev];
+      });
+    },
+    []
+  );
+
   const handleOpenSettings = useCallback(() => {
     settingsSnapshot.current = { ...settings };
     setSettingsOpen(true);
@@ -153,6 +176,8 @@ const IndexPage: React.FC = () => {
           onClose={() => setDrawerOpen(false)}
           renderers={renderers}
           onToggleVisibility={handleToggleVisibility}
+          onToggleCentering={handleToggleCentering}
+          onSetMagnification={handleSetMagnification}
         />
 
         <MetadataExamples

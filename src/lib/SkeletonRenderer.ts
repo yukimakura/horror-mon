@@ -28,9 +28,10 @@ export class SkeletonRenderer {
   private readonly frames: Record<string, number>[];
   private readonly keypointNames: string[];
   private readonly connections: KeypointConnection[];
-  private readonly magnification: { x: number; y: number; z: number };
+  private magnification: { x: number; y: number; z: number };
   private readonly color: BABYLON.Color3;
   private readonly keypointRadius: number;
+  private _centeringEnabled = true;
 
   private material: BABYLON.StandardMaterial | null = null;
   private nodes = new Map<string, BABYLON.TransformNode>();
@@ -60,6 +61,22 @@ export class SkeletonRenderer {
 
   get frameCount(): number {
     return this.frames.length;
+  }
+
+  get centeringEnabled(): boolean {
+    return this._centeringEnabled;
+  }
+
+  setCenteringEnabled(enabled: boolean): void {
+    this._centeringEnabled = enabled;
+  }
+
+  getMagnification(): { x: number; y: number; z: number } {
+    return { ...this.magnification };
+  }
+
+  setMagnification(mag: { x: number; y: number; z: number }): void {
+    this.magnification = { ...mag };
   }
 
   init(scene: BABYLON.Scene): void {
@@ -124,21 +141,33 @@ export class SkeletonRenderer {
     }
 
     const frame = this.frames[frameIndex];
-    const n = this.keypointNames.length;
-    if (n === 0) return;
+    if (this.keypointNames.length === 0) return;
 
-    // Compute center-of-mass for centering
+    // Detect valid keypoints (exclude failed estimations at origin)
+    const validSet = new Set<string>();
+    for (const name of this.keypointNames) {
+      const x = frame[`${name}_X`] ?? 0;
+      const y = frame[`${name}_Y`] ?? 0;
+      const z = frame[`${name}_Z`] ?? 0;
+      if (x !== 0 || y !== 0 || z !== 0) {
+        validSet.add(name);
+      }
+    }
+
+    // Compute center-of-mass from valid keypoints only
     let cx = 0;
     let cy = 0;
     let cz = 0;
-    for (const name of this.keypointNames) {
-      cx += frame[`${name}_X`] ?? 0;
-      cy += frame[`${name}_Y`] ?? 0;
-      cz += frame[`${name}_Z`] ?? 0;
+    if (this._centeringEnabled && validSet.size > 0) {
+      for (const name of validSet) {
+        cx += frame[`${name}_X`] ?? 0;
+        cy += frame[`${name}_Y`] ?? 0;
+        cz += frame[`${name}_Z`] ?? 0;
+      }
+      cx /= validSet.size;
+      cy /= validSet.size;
+      cz /= validSet.size;
     }
-    cx /= n;
-    cy /= n;
-    cz /= n;
 
     // Update keypoint positions
     for (const name of this.keypointNames) {
@@ -146,25 +175,27 @@ export class SkeletonRenderer {
       const sphere = this.spheres.get(name);
       if (!node || !sphere) continue;
 
+      const isValid = validSet.has(name);
       node.position.set(
         ((frame[`${name}_X`] ?? 0) - cx) * this.magnification.x,
         ((frame[`${name}_Y`] ?? 0) - cy) * this.magnification.y,
         ((frame[`${name}_Z`] ?? 0) - cz) * this.magnification.z
       );
-      node.setEnabled(this.visible);
+      node.setEnabled(this.visible && isValid);
     }
 
-    // Update connection lines
+    // Update connection lines (hide if either endpoint is invalid)
     for (const vc of this.validConnections) {
       const fromNode = this.nodes.get(vc.from);
       const toNode = this.nodes.get(vc.to);
       if (!fromNode || !toNode) continue;
 
+      const bothValid = validSet.has(vc.from) && validSet.has(vc.to);
       BABYLON.MeshBuilder.CreateLines(vc.line.name, {
         points: [fromNode.position.clone(), toNode.position.clone()],
         instance: vc.line,
       });
-      vc.line.isVisible = this.visible;
+      vc.line.isVisible = this.visible && bothValid;
     }
   }
 

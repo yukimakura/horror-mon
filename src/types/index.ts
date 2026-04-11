@@ -19,7 +19,7 @@ export interface CsvSettings {
 
 export const DEFAULT_CSV_SETTINGS: CsvSettings = {
   xMagnification: 100,
-  yMagnification: -100,
+  yMagnification: 100,
   zMagnification: 100,
   skipHeadFrames: 0,
   skipTailFrames: 0,
