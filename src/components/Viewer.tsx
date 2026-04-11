@@ -15,6 +15,7 @@ interface ViewerProps {
   currentFrame: number;
   scrollLocked: boolean;
   onHoverKeypoint?: (info: HoveredKeypoint | null) => void;
+  onReady?: () => void;
 }
 
 const AXIS_DEFS = [
@@ -78,6 +79,7 @@ const Viewer: React.FC<ViewerProps> = ({
   currentFrame,
   scrollLocked,
   onHoverKeypoint,
+  onReady,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const axisCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -88,6 +90,8 @@ const Viewer: React.FC<ViewerProps> = ({
   renderersRef.current = renderers;
   const onHoverRef = useRef(onHoverKeypoint);
   onHoverRef.current = onHoverKeypoint;
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
 
   // Engine & Scene lifecycle
   useEffect(() => {
@@ -190,6 +194,10 @@ const Viewer: React.FC<ViewerProps> = ({
 
     engineRef.current = engine;
     sceneRef.current = scene;
+
+    scene.executeWhenReady(() => {
+      onReadyRef.current?.();
+    });
 
     return () => {
       window.removeEventListener("resize", handleResize);

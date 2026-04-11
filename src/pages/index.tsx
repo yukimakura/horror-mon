@@ -24,6 +24,7 @@ const IndexPage: React.FC = () => {
 
   const settingsSnapshot = useRef<CsvSettings>(DEFAULT_CSV_SETTINGS);
   const [hoveredKp, setHoveredKp] = useState<HoveredKeypoint | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const frameCount =
     renderers.length > 0
@@ -149,6 +150,7 @@ const IndexPage: React.FC = () => {
           currentFrame={currentFrame}
           scrollLocked={scrollLocked}
           onHoverKeypoint={setHoveredKp}
+          onReady={() => setLoading(false)}
         />
 
         {/* Keypoint hover info */}
@@ -246,6 +248,35 @@ const IndexPage: React.FC = () => {
           open={helpOpen}
           onClose={() => setHelpOpen(false)}
         />
+
+        {/* Loading overlay */}
+        {loading && (
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              zIndex: 100,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              background: "#0a0e1a",
+              gap: 16,
+            }}
+          >
+            <span
+              style={{
+                fontSize: 48,
+                animation: "skull-spin 1s linear infinite",
+              }}
+            >
+              💀
+            </span>
+            <span style={{ color: "rgba(255,255,255,0.5)", fontSize: 14 }}>
+              Loading...
+            </span>
+          </div>
+        )}
       </div>
     </ConfigProvider>
   );
@@ -260,6 +291,10 @@ export const Head: HeadFC = () => (
     <style>{`
       * { margin: 0; padding: 0; box-sizing: border-box; }
       body { background: #0a0e1a; overflow: hidden; }
+      @keyframes skull-spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
     `}</style>
   </>
 );
