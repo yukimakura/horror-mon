@@ -1,19 +1,9 @@
-import React, { useEffect, useRef, useCallback, useState } from "react";
-import * as BABYLON from "babylonjs"; // Babylon.js の機能をインポート
-import "babylonjs-loaders"; // Babylon.js ローダー (CSVなどのファイル形式を扱うために必要) をインポート
-import { workerData } from "worker_threads";
-import { isNumberObject } from "util/types";
-import { Collapse, CollapseProps } from "antd";
-import imgGatsby from "./howtomakehmcsv.png";
+import React from "react";
+import { Collapse, Drawer } from "antd";
+import type { CollapseProps } from "antd";
+import imgHowTo from "./howtomakehmcsv.png";
 
-const items: CollapseProps["items"] = [
-  {
-    key: "1",
-    label: "Mediapipeのメタデータ",
-    children: (
-        <pre>
-          <code>
-            {`===HORRORMON_META_START===
+const MEDIAPIPE_META = `===HORRORMON_META_START===
 {
 "keypoeint_connections": [
 { "from_keypoint": "NOSE", "to_keypoint": "LEFT_EYE" },
@@ -52,18 +42,9 @@ const items: CollapseProps["items"] = [
 { "from_keypoint": "RIGHT_WRIST", "to_keypoint": "RIGHT_THUMB" }
 ]
 }
-===HORRORMON_META_END===`}
-          </code>
-        </pre>
-    ),
-  },
-  {
-    key: "2",
-    label: "MMPoseのcocoモデル用のメタデータ",
-    children: 
-      <pre>
-        <code>
-          {`===HORRORMON_META_START===
+===HORRORMON_META_END===`;
+
+const MMPOSE_COCO_META = `===HORRORMON_META_START===
 {
 "keypoeint_connections": [
 { "from_keypoint": "root", "to_keypoint": "spine" },
@@ -84,28 +65,68 @@ const items: CollapseProps["items"] = [
 { "from_keypoint": "left_elbow", "to_keypoint": "left_wrist" }
 ]
 }
-===HORRORMON_META_END===`}
-        </code>
-      </pre>,
+===HORRORMON_META_END===`;
+
+const codeBlockStyle: React.CSSProperties = {
+  background: "rgba(0,0,0,0.3)",
+  borderRadius: 8,
+  padding: 12,
+  fontSize: 12,
+  lineHeight: 1.5,
+  overflowX: "auto",
+};
+
+const items: CollapseProps["items"] = [
+  {
+    key: "1",
+    label: "Mediapipe",
+    children: (
+      <pre style={codeBlockStyle}>
+        <code>{MEDIAPIPE_META}</code>
+      </pre>
+    ),
+  },
+  {
+    key: "2",
+    label: "MMPose (COCO)",
+    children: (
+      <pre style={codeBlockStyle}>
+        <code>{MMPOSE_COCO_META}</code>
+      </pre>
+    ),
   },
 ];
 
-// Viewer コンポーネントの実装 (関数コンポーネント)
-const MetadataExamples: React.FC = () => {
-  // JSX: コンポーネントの描画内容
-  return (<>
-  <h2>関節間に線を描画する方法</h2>
-  1. 可視化したいデータのCSVをテキスト編集ソフトで開く <br/>
-  2. テキストの先頭に以下に挙げる例を追加する <br/>
-  <pre>
-    <code>
-      <img src={imgGatsby} style={{width: "95vw"} } />
-    </code>
-  </pre>
-  3. ファイル名の拡張子を .csv から .hmcsv に変更する <br/>
-  <Collapse items={items}  />
-  </>
-  );
-};
+interface MetadataExamplesProps {
+  open: boolean;
+  onClose: () => void;
+}
 
-export default MetadataExamples; // Viewer コンポーネントを export (他のコンポーネントから利用可能にする)
+const MetadataExamples: React.FC<MetadataExamplesProps> = ({ open, onClose }) => (
+  <Drawer
+    title="関節間に線を描画する方法"
+    open={open}
+    onClose={onClose}
+    placement="right"
+    width={480}
+  >
+    <ol style={{ paddingLeft: 20, lineHeight: 2 }}>
+      <li>可視化したいデータのCSVをテキスト編集ソフトで開く</li>
+      <li>テキストの先頭に以下に挙げる例を追加する</li>
+    </ol>
+    <div style={{ margin: "12px 0" }}>
+      <img
+        src={imgHowTo}
+        style={{ width: "100%", borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)" }}
+        alt="メタデータの追加方法"
+      />
+    </div>
+    <ol start={3} style={{ paddingLeft: 20, lineHeight: 2 }}>
+      <li>ファイル名の拡張子を .csv から .hmcsv に変更する</li>
+    </ol>
+    <h4 style={{ marginTop: 24, marginBottom: 12 }}>メタデータ例</h4>
+    <Collapse items={items} />
+  </Drawer>
+);
+
+export default MetadataExamples;
