@@ -1,8 +1,8 @@
-import React, { useState, useCallback, useRef } from "react";
+import React, { useState, useCallback, useRef, useEffect } from "react";
 import type { HeadFC } from "gatsby";
 import { ConfigProvider, theme } from "antd";
 import TopControlBar from "../components/TopControlBar";
-import Viewer from "../components/Viewer";
+import Viewer, { type HoveredKeypoint } from "../components/Viewer";
 import AnimationControls from "../components/AnimationControls";
 import SettingsModal from "../components/SettingsModal";
 import CsvUploader from "../components/CsvUploader";
@@ -23,6 +23,7 @@ const IndexPage: React.FC = () => {
   const [settings, setSettings] = useState<CsvSettings>(DEFAULT_CSV_SETTINGS);
 
   const settingsSnapshot = useRef<CsvSettings>(DEFAULT_CSV_SETTINGS);
+  const [hoveredKp, setHoveredKp] = useState<HoveredKeypoint | null>(null);
 
   const frameCount =
     renderers.length > 0
@@ -97,6 +98,19 @@ const IndexPage: React.FC = () => {
     []
   );
 
+  // Space key to toggle play/pause
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space") return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      e.preventDefault();
+      togglePlay();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [togglePlay]);
+
   const handleOpenSettings = useCallback(() => {
     settingsSnapshot.current = { ...settings };
     setSettingsOpen(true);
@@ -134,7 +148,35 @@ const IndexPage: React.FC = () => {
           renderers={renderers}
           currentFrame={currentFrame}
           scrollLocked={scrollLocked}
+          onHoverKeypoint={setHoveredKp}
         />
+
+        {/* Keypoint hover info */}
+        {hoveredKp && (
+          <div
+            style={{
+              position: "absolute",
+              top: 56,
+              left: 12,
+              zIndex: 11,
+              padding: "6px 12px",
+              background: "rgba(0, 0, 0, 0.6)",
+              borderRadius: 6,
+              fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+              fontSize: 12,
+              color: "rgba(255,255,255,0.85)",
+              lineHeight: 1.6,
+              pointerEvents: "none",
+            }}
+          >
+            <div style={{ fontWeight: "bold", marginBottom: 2 }}>
+              {hoveredKp.name}
+            </div>
+            <div>X: {hoveredKp.x.toFixed(4)}</div>
+            <div>Y: {hoveredKp.y.toFixed(4)}</div>
+            <div>Z: {hoveredKp.z.toFixed(4)}</div>
+          </div>
+        )}
 
         {/* FPS overlay */}
         {isPlaying && actualFps > 0 && (

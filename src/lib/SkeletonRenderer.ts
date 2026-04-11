@@ -199,6 +199,22 @@ export class SkeletonRenderer {
     }
   }
 
+  getKeypointByMeshName(
+    meshName: string
+  ): { name: string; x: number; y: number; z: number } | null {
+    const prefix = `sp_${this.id}_`;
+    if (!meshName.startsWith(prefix)) return null;
+    const kpName = meshName.slice(prefix.length);
+    const node = this.nodes.get(kpName);
+    if (!node) return null;
+    return {
+      name: kpName,
+      x: node.position.x,
+      y: node.position.y,
+      z: node.position.z,
+    };
+  }
+
   dispose(): void {
     for (const sphere of this.spheres.values()) sphere.dispose();
     for (const node of this.nodes.values()) node.dispose();
