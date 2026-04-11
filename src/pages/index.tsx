@@ -136,9 +136,8 @@ const IndexPage: React.FC = () => {
     >
       <div
         style={{
-          position: "relative",
-          width: "100vw",
-          height: "100vh",
+          position: "fixed",
+          inset: 0,
           overflow: "hidden",
           background: "#0a0e1a",
           color: "#e0e4ef",

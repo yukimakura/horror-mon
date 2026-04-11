@@ -246,10 +246,9 @@ const Viewer: React.FC<ViewerProps> = ({
         ref={canvasRef}
         style={{
           position: "absolute",
-          top: 0,
-          left: 0,
-          width: "100vw",
-          height: "100vh",
+          inset: 0,
+          width: "100%",
+          height: "100%",
           display: "block",
           outline: "none",
           touchAction: "none",
