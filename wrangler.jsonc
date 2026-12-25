@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "horror-mon",
+  "compatibility_date": "2026-12-01",
+  // gatsby build の出力を静的アセットとして配信する
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page"
+  }
+}
