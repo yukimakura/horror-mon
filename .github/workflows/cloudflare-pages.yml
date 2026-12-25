@@ -1,0 +1,85 @@
+# Cloudflare Pages への CI/CD
+#   - master への push        : チェック → ビルド → 本番デプロイ
+#   - 同一リポジトリ内の PR  : チェック → ビルド → プレビューデプロイ (pr-<番号>)
+#   - fork からの PR         : チェックとビルドのみ (Secrets を参照できないため)
+#
+# 必要な Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+name: Cloudflare Pages
+
+on:
+  push:
+    branches: ["master"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+      # peerDependencies の競合があるため --legacy-peer-deps が必要
+      - run: npm ci --legacy-peer-deps
+      - run: npm run typecheck
+      - run: npm test
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GATSBY_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npm run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: public
+          retention-days: 1
+
+  deploy:
+    needs: [check, build]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: ${{ github.ref == 'refs/heads/master' && 'cloudflare-production' || 'cloudflare-preview' }}
+      url: ${{ steps.deploy.outputs.deployment-url }}
+    steps:
+      # wrangler は Node 22 以上が必要
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: public
+      - name: Deploy to Cloudflare Pages
+        id: deploy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          packageManager: npm
+          command: >-
+            pages deploy public
+            --project-name=horror-mon
+            --branch=${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name }}
+            --commit-hash=${{ github.event.pull_request.head.sha || github.sha }}
